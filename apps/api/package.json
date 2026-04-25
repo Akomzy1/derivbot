@@ -1,0 +1,14 @@
+{
+  "name": "@derivbot/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@derivbot/db": "0.1.0",
+    "@derivbot/env": "0.1.0"
+  }
+}

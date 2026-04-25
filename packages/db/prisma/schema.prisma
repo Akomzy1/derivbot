@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  accounts      DerivAccount[]
+  bots          Bot[]
+  trades        Trade[]
+  logs          BotLog[]
+}
+
+model DerivAccount {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label          String
+  accountId      String?
+  tokenCiphertext String?
+  tokenLast4     String?
+  isDemo         Boolean  @default(true)
+  isEnabled      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  bots           Bot[]
+
+  @@index([userId])
+  @@index([accountId])
+}
+
+model Bot {
+  id               String          @id @default(cuid())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  derivAccountId   String?
+  derivAccount     DerivAccount?   @relation(fields: [derivAccountId], references: [id], onDelete: SetNull)
+  name             String
+  symbol           String          @default("1HZ100V")
+  status           String          @default("STOPPED")
+  isEnabled        Boolean         @default(false)
+  demoOnly         Boolean         @default(true)
+  stake            Decimal         @default(1)
+  currency         String          @default("USD")
+  duration         Int             @default(5)
+  durationUnit     String          @default("t")
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  strategyConfig   StrategyConfig?
+  trades           Trade[]
+  logs             BotLog[]
+
+  @@index([userId, status])
+  @@index([symbol])
+}
+
+model StrategyConfig {
+  id                   String   @id @default(cuid())
+  botId                String   @unique
+  bot                  Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  candleSizeTicks      Int      @default(20)
+  emaFast              Int      @default(9)
+  emaMedium            Int      @default(21)
+  emaTrend             Int      @default(50)
+  rsiPeriod            Int      @default(14)
+  atrPeriod            Int      @default(14)
+  breakoutLookback     Int      @default(5)
+  cooldownSeconds      Int      @default(90)
+  maxTradesPerDay      Int      @default(20)
+  maxDailyLoss         Decimal  @default(10)
+  maxConsecutiveLosses Int      @default(3)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model Trade {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  botId               String
+  bot                 Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  derivContractId     String?
+  proposalId          String?
+  symbol              String
+  direction           String
+  stake               Decimal
+  currency            String
+  status              String    @default("DRY_RUN")
+  entryPrice          Decimal?
+  exitPrice           Decimal?
+  profit              Decimal?
+  reason              String?
+  isDryRun            Boolean   @default(true)
+  openedAt            DateTime  @default(now())
+  closedAt            DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([botId, openedAt])
+  @@index([userId, openedAt])
+  @@index([status])
+}
+
+model BotLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  botId     String?
+  bot       Bot?     @relation(fields: [botId], references: [id], onDelete: Cascade)
+  level     String   @default("info")
+  message   String
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([botId, createdAt])
+  @@index([userId, createdAt])
+}
